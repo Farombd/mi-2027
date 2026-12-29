@@ -1,0 +1,7 @@
+# Cosas que nunca van al repositorio
+.claude/
+.env
+*.key
+# Copias de seguridad con datos personales
+*-copia-*.json
+datos-personales/

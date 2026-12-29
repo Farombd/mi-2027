@@ -1,0 +1,273 @@
+/* ===== La parte divertida: paleta, paisajes, Brisa y garabatos ===== */
+:root {
+  /* La paleta, un poquito más firme para que las líneas se vean bien */
+  --violeta: #8765a5;
+  --orquidea: #b265cf;
+  --lavanda: #7d8bd6;
+  --celeste: #4597d0;
+  --azul: #5c76bf;
+  --flor: #d9689a;
+  --globo: #ffffff;
+  --globo-texto: #3a3357;
+  --mano: 22px 14px 24px 12px / 14px 24px 12px 22px;
+  --letra-titulo: "Chalkboard SE", "Segoe Print", "Comic Sans MS", cursive;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --violeta: #b592d6;
+    --orquidea: #d29ce8;
+    --lavanda: #b0bce8;
+    --celeste: #90c3ea;
+    --azul: #8fa5de;
+    --flor: #f7a8c8;
+  }
+}
+
+body { font-family: ui-rounded, -apple-system, "Segoe UI", Roboto, sans-serif; }
+h1, h2, .solapas button, .menu button { font-family: var(--letra-titulo); }
+
+/* Fondo: de lila clarito a celeste */
+body::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(var(--fondo) 15%, var(--fondo-medio) 60%, var(--fondo-bajo));
+}
+
+/* ===== Semana ===== */
+.semana { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+
+.semana button {
+  position: relative;
+  min-width: 0;
+  min-height: 70px;
+  padding: 6px 0;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 3px;
+  background: none;
+  line-height: 1.1;
+}
+
+.semana small { font-size: 14px; color: var(--texto-suave); }
+.semana b { font-size: 19px; }
+.semana [aria-current] :is(b, small) { color: var(--lila-oscuro); }
+
+.circulo { position: absolute; inset: 0; width: 100%; height: 100%; }
+.circulo path { stroke: var(--orquidea); stroke-width: 3; vector-effect: non-scaling-stroke; }
+
+/* La gota se llena según el puntaje del día */
+.gota {
+  width: 12px;
+  height: 12px;
+  border-radius: 0 50% 50% 50%;
+  transform: rotate(45deg);
+  background: color-mix(in srgb, var(--celeste) var(--nivel), var(--borde));
+}
+
+/* ===== Paisaje ===== */
+.escena {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  display: grid;
+  grid-template-columns: 188px minmax(0, 1fr);
+  align-items: end;
+  gap: 10px 4px;
+  padding: 14px;
+  border-radius: 30px 22px 32px 20px / 22px 32px 20px 30px;
+}
+
+.paisaje { position: absolute; z-index: -1; inset: 0; width: 100%; height: 100%; }
+
+.globo {
+  grid-area: 1 / 2;
+  align-self: start;
+  z-index: 1;
+  margin-top: 34px;
+  position: relative;
+  padding: 12px 14px;
+  background: var(--globo);
+  color: var(--globo-texto);
+  border-radius: var(--mano);
+  line-height: 1.3;
+}
+
+.globo h2 { font-size: 19px; margin-bottom: 4px; color: #76549a; }
+.globo p { font-size: 17px; }
+
+.globo::after {
+  content: "";
+  position: absolute;
+  left: -8px;
+  bottom: 16px;
+  width: 20px;
+  height: 18px;
+  background: inherit;
+  clip-path: polygon(100% 0, 0 100%, 100% 80%);
+}
+
+.brisa { grid-area: 1 / 1; padding: 0; margin: 20px 0 -6px -8px; background: none; line-height: 0; }
+.mascota { width: 100%; height: auto; display: block; }
+
+.tablero {
+  grid-column: 1 / -1;
+  display: grid;
+  gap: 8px;
+  padding: 10px 14px 14px;
+  background: var(--globo);
+  color: var(--globo-texto);
+  border-radius: var(--mano);
+}
+
+.numeros { display: flex; align-items: baseline; gap: 12px; font-variant-numeric: tabular-nums; }
+.numeros strong { font: 700 27px/1.2 var(--letra-titulo); color: #76549a; }
+.numeros .racha { margin-left: auto; font-weight: 700; }
+
+.rio { height: 18px; padding: 2px; border: 2.5px solid #4b3b6b; border-radius: 12px 9px 13px 8px / 9px 13px 8px 12px; }
+.rio i {
+  display: block;
+  height: 100%;
+  border-radius: 7px;
+  background: repeating-linear-gradient(115deg, #c68adf 0 9px, #90c3ea 9px 18px);
+}
+
+.escena.proxima { min-height: 340px; }
+.escena.proxima .brisa { margin-top: 130px; }
+
+/* ===== Cuaderno con solapas ===== */
+.solapas { display: flex; gap: 6px; padding: 0 10px; }
+
+.solapas button {
+  flex: 1;
+  min-height: 50px;
+  border-radius: 18px 14px 0 0;
+  background: color-mix(in srgb, var(--lila) 24%, var(--tarjeta));
+  color: var(--texto-suave);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.solapas small { margin-left: 6px; font: 600 15px ui-rounded, sans-serif; }
+.solapas [aria-selected="true"] { background: var(--lila-oscuro); color: var(--sobre-boton); }
+
+.hoja {
+  padding: 8px 14px;
+  background: var(--tarjeta);
+  border: 2px solid var(--lila-oscuro);
+  border-radius: 20px 24px 18px 26px / 24px 18px 26px 20px;
+}
+
+.lista { list-style: none; margin: 0; padding: 0; }
+.lista > li + li { border-top: 2px dotted var(--borde); }
+
+.fila { display: flex; align-items: center; gap: 10px; width: 100%; min-height: 60px; padding: 8px 0; text-align: left; }
+button.fila { background: none; border-radius: 12px; }
+button.fila:disabled { opacity: 1; }
+li.fila { padding: 0; }
+li.fila > .fila { flex: 1; min-width: 0; }
+
+.fila .texto { flex: 1; min-width: 0; overflow-wrap: anywhere; line-height: 1.3; }
+.fila .texto small { display: block; font-size: 16px; color: var(--texto-suave); font-variant-numeric: tabular-nums; }
+
+.emoji {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 42px;
+  height: 42px;
+  font-size: 22px;
+  border-radius: 16px 12px 17px 11px / 12px 17px 11px 16px;
+  background: color-mix(in srgb, var(--c, var(--lila)) 20%, var(--tarjeta));
+}
+
+.casilla { width: 36px; height: 36px; flex: none; stroke: var(--c); }
+.garabato { stroke-dasharray: 1; stroke-dashoffset: 1; visibility: hidden; }
+.hecho .garabato { stroke-dashoffset: 0; visibility: visible; }
+button.fila:disabled .casilla { opacity: .45; }
+
+.contador { display: flex; gap: 6px; flex: none; }
+.contador .boton-redondo { background: color-mix(in srgb, var(--c) 20%, var(--tarjeta)); color: var(--texto); }
+
+.gotitas { display: flex; gap: 4px; margin-top: 6px; }
+.gotitas i { width: 11px; height: 11px; border: 2px solid var(--c); border-radius: 0 50% 50% 50%; transform: rotate(45deg); }
+.gotitas .llena { background: var(--c); }
+.medidor { display: block; height: 9px; margin-top: 6px; max-width: 140px; border-radius: 6px; overflow: hidden; background: color-mix(in srgb, var(--c) 22%, var(--tarjeta)); }
+.medidor i { display: block; height: 100%; border-radius: 6px; background: var(--c); }
+
+.sello { display: block; width: 150px; margin: 10px auto; color: var(--orquidea); transform: rotate(-12deg); }
+
+/* ===== Tarjetitas ===== */
+.tarjetitas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+
+.tarjetita {
+  display: grid;
+  align-content: start;
+  gap: 2px;
+  padding: 12px 10px;
+  border-radius: var(--mano);
+  background: color-mix(in srgb, var(--c) 20%, var(--tarjeta));
+  line-height: 1.25;
+}
+
+.tarjetita span { font-size: 26px; }
+.tarjetita small { font-size: 15px; color: var(--texto-suave); }
+.tarjetita b { font-size: 16px; overflow-wrap: anywhere; }
+.tarjetita.pronto { background: none; border: 2px dashed color-mix(in srgb, var(--c) 60%, var(--tarjeta)); }
+.tarjetita.pronto b { font-weight: 500; }
+
+/* ===== Más ===== */
+.menu { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+
+.menu button {
+  display: grid;
+  justify-items: center;
+  align-content: space-between;
+  gap: 8px;
+  padding: 14px 10px;
+  border-radius: 28px 18px 30px 16px / 18px 30px 16px 28px;
+  border: 2px solid color-mix(in srgb, var(--c) 55%, var(--tarjeta));
+  background: linear-gradient(var(--tarjeta), color-mix(in srgb, var(--c) 16%, var(--tarjeta)));
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.menu button:nth-child(even) { border-radius: 18px 30px 16px 28px / 28px 18px 30px 16px; }
+.menu .mascota { width: 132px; margin: -4px; }
+
+/* ===== Elegir emoji y color ===== */
+.emojis { display: grid; grid-template-columns: repeat(auto-fill, minmax(44px, 1fr)); gap: 4px; max-height: 148px; overflow-y: auto; }
+.emojis button { background: none; font-size: 24px; padding: 0; }
+.emojis [aria-pressed="true"] { background: var(--suave); box-shadow: inset 0 0 0 2px var(--lila-oscuro); }
+.colores { display: flex; flex-wrap: wrap; gap: 6px; }
+.colores button { width: 44px; border-radius: 16px 12px 17px 11px / 12px 17px 11px 16px; background: var(--c); }
+.colores [aria-pressed="true"] { box-shadow: 0 0 0 3px var(--tarjeta), 0 0 0 6px var(--lila-oscuro); }
+
+/* ===== Pétalos de festejo ===== */
+.petalos { position: fixed; inset: 0; z-index: 30; pointer-events: none; overflow: hidden; }
+.petalos i { position: absolute; top: -20px; width: 13px; height: 13px; border-radius: 80% 10% 80% 40%; background: var(--c); animation: caer 2.8s ease-in both; }
+@keyframes caer { to { transform: translate(30px, 105vh) rotate(var(--giro)); } }
+
+/* ===== Movimiento (se apaga si el iPhone tiene "Reducir movimiento") ===== */
+@media (prefers-reduced-motion: no-preference) {
+  .ojo { animation: pestanear 5s infinite; transform-box: fill-box; transform-origin: center; }
+  .brisa .mascota { animation: volar 5s ease-in-out infinite; }
+  .nube { animation: flotar 14s ease-in-out infinite alternate; }
+  .nube.lenta { animation-duration: 22s; animation-direction: alternate-reverse; }
+  .lucecita { animation: brillar 4s ease-in-out infinite; }
+  .recien .garabato { animation: garabatear .45s ease-out; }
+  .recien .emoji { animation: saltar .45s ease-out; }
+  .brisa.salta .mascota { animation: saltar .6s ease-out; }
+  .rio i { transition: width .3s ease; }
+}
+
+@keyframes pestanear { 0%, 94%, 100% { transform: none; } 97% { transform: scaleY(.1); } }
+@keyframes volar { 50% { transform: translateY(-7px) rotate(-.6deg); } }
+@keyframes flotar { from { transform: translateX(-8px); } to { transform: translateX(12px); } }
+@keyframes brillar { 50% { opacity: .15; transform: translateY(-6px); } }
+@keyframes garabatear { from { stroke-dashoffset: 1; } }
+@keyframes saltar { 35% { transform: translateY(-14px) rotate(-3deg); } 70% { transform: translateY(2px); } }

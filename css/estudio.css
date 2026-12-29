@@ -1,0 +1,81 @@
+/* ===== Estudio y simulacro ===== */
+.campo textarea {
+  width: 100%;
+  min-width: 0;
+  padding: 10px 12px;
+  font: inherit;
+  color: inherit;
+  border: 1px solid var(--control);
+  border-radius: 12px;
+  background: var(--fondo);
+  resize: vertical;
+}
+
+/* Días que faltan, en una gotita de color */
+.cuanto {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  flex: none;
+  width: 58px;
+  height: 58px;
+  line-height: 1.05;
+  font-weight: 700;
+  border-radius: var(--mano);
+  background: color-mix(in srgb, var(--c) 22%, var(--tarjeta));
+}
+
+.cuanto b { font: 700 23px/1.1 var(--letra-titulo); }
+.cuanto small { font-size: 13px; font-weight: 600; }
+.fila .texto small::first-letter { text-transform: uppercase; }
+
+.unidad[open] { padding-bottom: 14px; }
+.unidad > :not(summary) + * { margin-top: 10px; }
+.unidad summary { font-weight: 400; color: inherit; }
+.apuntes { white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px 14px; border-radius: 14px; background: var(--suave); font-size: 17px; }
+
+.niveles { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+
+.niveles button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 2px;
+  min-width: 0;
+  min-height: 76px;
+  padding: 8px 4px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.2;
+  border: 2px solid transparent;
+  border-radius: var(--mano);
+  background: color-mix(in srgb, var(--c) 22%, var(--tarjeta));
+}
+
+.niveles span { font-size: 24px; }
+.niveles [aria-pressed="true"] { border-color: var(--c); background: color-mix(in srgb, var(--c) 36%, var(--tarjeta)); }
+
+.reloj { font-size: 46px !important; }
+
+.bolillas { display: grid; gap: 10px; }
+.bolilla { display: flex; align-items: center; gap: 12px; padding: 10px 14px; border-radius: var(--mano); background: var(--tarjeta); border: 2px solid var(--borde); overflow-wrap: anywhere; }
+.bolilla span { min-width: 0; }
+.bolilla.en-juego { border-color: var(--orquidea); font-weight: 700; }
+
+.bolilla b {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  color: #fff;
+  background: radial-gradient(circle at 32% 28%, #d9a5ec, #8a5bb0 55%, #64418a);
+  font: 700 20px/1 var(--letra-titulo);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .salen b { animation: rodar .7s ease-out; }
+}
+
+@keyframes rodar { from { transform: translateX(-60px) rotate(-300deg); opacity: 0; } }

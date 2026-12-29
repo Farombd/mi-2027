@@ -1,0 +1,18 @@
+{
+  "id": "./",
+  "name": "Mi 2027",
+  "short_name": "Mi 2027",
+  "description": "Mi app personal para ordenar mi día.",
+  "lang": "es-AR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#f6f2fc",
+  "theme_color": "#f6f2fc",
+  "icons": [
+    { "src": "iconos/icono-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "iconos/icono-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
