@@ -1,7 +1,7 @@
 // Ajustes: editar la rutina y los hábitos, copia de seguridad e instalación.
 import { estado, guardarConfig } from '../estado.js';
 import { DIAS, hoy, diaDeSemana, diaYMes, horario } from '../fechas.js';
-import { exportar, leerCopia, restaurar } from '../copia.js';
+import { exportar, leerCopia, restaurar, aplicarPlan } from '../copia.js';
 import { emojiDe, colorDe, pintar, elegirEmoji, elegirColor } from '../estilo-habitos.js';
 import { el, icono, tarjeta, botonIcono, botonesDeDias, campo, ventana, avisar, conAviso, numero } from '../ui.js';
 
@@ -11,7 +11,7 @@ let pantalla;
 export function dibujarAjustes(contenedor) {
   pantalla = contenedor;
   const foco = document.activeElement?.dataset.foco;
-  contenedor.replaceChildren(...[tarjetaRutina(), tarjetaHabitos(), tarjetaNombre(), tarjetaCopia(), tarjetaInstalar()].filter(Boolean));
+  contenedor.replaceChildren(...[tarjetaTema(), tarjetaRutina(), tarjetaHabitos(), tarjetaNatacion(), tarjetaNombre(), tarjetaCopia(), tarjetaInstalar()].filter(Boolean));
   if (foco) contenedor.querySelector(`[data-foco="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
 }
 
@@ -20,6 +20,43 @@ const redibujar = () => dibujarAjustes(pantalla);
 async function guardarYDibujar(cual, exito) {
   await conAviso(guardarConfig(cual), exito);
   redibujar();
+}
+
+/* ---------- Modo nocturno y natación ---------- */
+
+function tarjetaTema() {
+  const opciones = [['auto', 'Automático'], ['claro', 'Claro'], ['oscuro', 'Nocturno']];
+  return tarjeta('🌙 Modo nocturno',
+    el('div', { class: 'elegir', role: 'group', 'aria-label': 'Modo' }, opciones.map(([id, nombre]) =>
+      el('button', {
+        type: 'button',
+        'aria-pressed': String(window.tema.elegido() === id),
+        'data-foco': `tema-${id}`,
+        onclick: () => { window.tema.elegir(id); redibujar(); },
+      }, nombre))),
+    el('p', { class: 'suave chico' }, 'Automático sigue al iPhone: claro de día y nocturno de noche, si lo tenés así.'));
+}
+
+function tarjetaNatacion() {
+  const hasta = el('input', {
+    type: 'date',
+    value: estado.ajustes.sinNatacionHasta ?? '',
+    onchange: () => {
+      estado.ajustes.sinNatacionHasta = hasta.value;
+      guardarYDibujar('ajustes', hasta.value ? 'Natación en pausa' : 'Natación activa');
+    },
+  });
+  const pausa = estado.ajustes.sinNatacionHasta;
+  return tarjeta('🏊‍♀️ Pausa de natación',
+    campo('Sin pileta hasta (inclusive)', hasta),
+    el('p', { class: 'suave chico' }, pausa
+      ? `Hasta el ${diaYMes(pausa)} no aparece ni baja tu puntaje. Después vuelve sola.`
+      : 'Si la pileta cierra, poné hasta cuándo y natación deja de contar esos días.'),
+    pausa && el('button', {
+      type: 'button',
+      class: 'boton secundario',
+      onclick: () => { estado.ajustes.sinNatacionHasta = ''; guardarYDibujar('ajustes', 'Natación activa'); },
+    }, 'Ya abrió la pileta'));
 }
 
 /* ---------- Rutina ---------- */
@@ -219,7 +256,7 @@ function tarjetaCopia() {
     el('p', { class: 'suave chico' }, ultimaCopia ? `Última copia: ${diaYMes(ultimaCopia)}` : 'Todavía no hiciste ninguna copia.'),
     el('div', { class: 'botones' },
       el('button', { type: 'button', class: 'boton', onclick: hacerCopia }, 'Exportar copia'),
-      el('button', { type: 'button', class: 'boton secundario', onclick: () => archivo.click() }, 'Importar copia')),
+      el('button', { type: 'button', class: 'boton secundario', onclick: () => archivo.click() }, 'Importar copia o plan')),
     archivo);
 }
 
@@ -239,6 +276,18 @@ async function importar(archivo) {
     copia = await leerCopia(archivo);
   } catch (error) {
     avisar(error.message);
+    return;
+  }
+  if (copia.plan) {
+    ventana({
+      titulo: '¿Cargar este plan?',
+      contenido: [el('p', {}, 'Cambia tu rutina de todos los días y suma las mesas que falten. Lo que ya registraste no se toca.')],
+      guardar: 'Cargar',
+      alGuardar: async () => {
+        await conAviso(aplicarPlan(copia), 'Plan cargado 💜');
+        redibujar();
+      },
+    });
     return;
   }
   const cantidad = copia.datos.dias.length;

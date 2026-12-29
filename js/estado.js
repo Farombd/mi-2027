@@ -20,6 +20,7 @@ export const estado = {
   materias: new Map(), // id -> materia con sus unidades
   gastos: new Map(),   // id -> gasto
   aprender: null,      // pasos y avances de Aprender IA
+  ropa: null,          // prendas, looks elegidos y bolso
   cofre: null,         // datos cifrados con PIN (ver cofre.js)
   perfil: null,        // datos de la calculadora y meta propia
 };
@@ -33,6 +34,7 @@ export async function cargar() {
   }
   estado.perfil = config.get('perfil') ?? { id: 'perfil', datos: null, propia: null };
   estado.aprender = config.get('aprender') ?? aprenderInicial();
+  estado.ropa = config.get('ropa') ?? { id: 'ropa', prendas: [], looks: {} };
   estado.cofre = config.get('cofre') ?? null;
   estado.rutina = config.get('rutina') ?? rutinaInicial();
   estado.habitos = config.get('habitos') ?? habitosIniciales();
@@ -54,15 +56,19 @@ export async function guardarConfig(cual) {
 export const registroDe = (fecha) =>
   estado.dias.get(fecha) ?? { fecha, rutina: {}, habitos: {} };
 
+// Mientras la pileta está cerrada, natación no aparece ni cuenta para el puntaje.
+export const sinNatacion = (fecha) => fecha <= (estado.ajustes.sinNatacionHasta || '');
+
 // Qué tocaba hacer ese día. Los días pasados recuerdan su propia lista,
 // así un cambio en Ajustes no modifica los puntajes viejos.
 export function planDe(fecha) {
   const registro = estado.dias.get(fecha);
   if (fecha < hoy() && registro?.plan) return registro.plan;
   const dia = diaDeSemana(fecha);
+  const va = (habito) => habito !== 'natacion' || !sinNatacion(fecha);
   return {
-    rutina: estado.rutina.dias[dia],
-    habitos: estado.habitos.lista.filter((h) => h.dias.includes(dia)),
+    rutina: estado.rutina.dias[dia].filter((p) => va(p.habito)),
+    habitos: estado.habitos.lista.filter((h) => h.dias.includes(dia) && va(h.id)),
   };
 }
 

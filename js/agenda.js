@@ -71,6 +71,8 @@ export function editarItem(datos, alCambiar, titulo = 'Editar') {
   });
 }
 
+export const alternarPendiente = (item) => guardar({ ...item, hecho: !item.hecho });
+
 // Lista para tildar. "conDia" muestra también la fecha de cada uno.
 export function listaDePendientes(items, alCambiar, conDia) {
   return el('ul', { class: 'lista' }, items.map((item, i) => {
@@ -83,7 +85,7 @@ export function listaDePendientes(items, alCambiar, conDia) {
         'aria-checked': String(item.hecho),
         'data-foco': `agenda-${item.id}`,
         onclick: () => {
-          const promesa = guardar({ ...item, hecho: !item.hecho });
+          const promesa = alternarPendiente(item);
           alCambiar(`agenda-${item.id}`);
           conAviso(promesa);
         },

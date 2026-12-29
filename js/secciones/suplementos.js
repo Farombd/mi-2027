@@ -1,6 +1,7 @@
 // Sección Suplementos y ayuno: casillas del día y ventana de ayuno. Sin dosis ni metas.
 import * as db from '../db.js';
-import { estado } from '../estado.js';
+import { estado, guardarConfig } from '../estado.js';
+import { PLANES, OBJETIVOS, ventanaElegida, comoVas, buscarAlimento, corta } from '../ayuno.js';
 import { hoy } from '../fechas.js';
 import { el, tarjeta, campo, conAviso } from '../ui.js';
 import { mascota, paisaje, momentoDelDia, casilla } from '../dibujos.js';
@@ -34,7 +35,7 @@ function textoAyuno(cuidado) {
   return `Fueron ${Math.floor(minutos / 60)} horas${resto ? ` y ${resto} minutos` : ''}${cuidado.inicio > cuidado.fin ? ', desde la noche anterior' : ''}.`;
 }
 
-function ayuno(fecha, bloqueado) {
+function ayuno(fecha, bloqueado, redibujar) {
   const resultado = el('p', { class: 'vista-previa', 'aria-live': 'polite' }, textoAyuno(cuidadoDe(fecha)));
   const hora = (cual) => el('input', {
     type: 'time',
@@ -46,10 +47,80 @@ function ayuno(fecha, bloqueado) {
       resultado.textContent = textoAyuno(cuidado);
     },
   });
-  return tarjeta('🕰️ Ventana de ayuno',
+  const elegida = ventanaElegida();
+  return tarjeta('📝 El ayuno que hice',
     el('div', { class: 'dos' }, campo('Inicio', hora('inicio')), campo('Fin', hora('fin'))),
+    elegida && !bloqueado && el('button', {
+      type: 'button',
+      class: 'boton secundario',
+      onclick: () => {
+        conAviso(guardar({ ...cuidadoDe(fecha), inicio: elegida.hasta, fin: elegida.desde }), 'Anotado 💜');
+        redibujar();
+      },
+    }, `Hice el ${elegida.plan.id}`),
     resultado);
 }
+
+// El horario elegido y cómo vas ahora.
+function plan(redibujar) {
+  const elegida = ventanaElegida();
+  const elegir = (id, desde) => {
+    estado.ajustes.ayuno = id ? { plan: id, desde } : null;
+    conAviso(guardarConfig('ajustes'));
+    redibujar();
+  };
+  const vas = elegida && comoVas(elegida);
+  return tarjeta('🕰️ Mi horario de ayuno',
+    el('div', { class: 'elegir', role: 'group', 'aria-label': 'Horario de ayuno' },
+      [...PLANES, null].map((p) => el('button', {
+        type: 'button',
+        'data-foco': `plan-${p?.id ?? 'no'}`,
+        'aria-pressed': String((elegida?.plan.id ?? null) === (p?.id ?? null)),
+        onclick: () => elegir(p?.id, p?.desde),
+      }, p?.id ?? 'No hago'))),
+    elegida
+      ? [
+        el('p', { class: 'suave' }, `${elegida.plan.ayuna} horas de ayuno y ${elegida.plan.come} para comer. ${elegida.plan.para}`),
+        campo('Mi primera comida es a las', el('input', {
+          type: 'time',
+          value: elegida.desde,
+          onchange: ({ target }) => { if (target.value) elegir(elegida.plan.id, target.value); },
+        })),
+        el('div', { class: 'ayuno-ahora', style: pintar(vas.comiendo ? 'celeste' : 'violeta') },
+          el('b', {}, `${vas.comiendo ? '🍽️' : '🌙'} ${vas.titulo}`),
+          el('span', { class: 'medidor' }, el('i', { style: `width:${vas.avance}%` })),
+          el('small', {}, `Faltan ${vas.falta}. Comés de ${corta(elegida.desde)} a ${corta(elegida.hasta)}.`)),
+      ]
+      : el('p', { class: 'suave' }, 'El primer número son las horas de ayuno y el segundo, las horas para comer.'));
+}
+
+const RESPUESTA = { si: ['✅', 'No lo corta'], depende: ['🤏', 'Depende'], no: ['🍽️', 'Lo corta'] };
+
+function buscador() {
+  const resultados = el('ul', { class: 'corta-ayuno', 'aria-live': 'polite' });
+  const mostrar = (texto) => {
+    const lista = buscarAlimento(texto);
+    const ver = texto.trim() ? lista : lista.filter((a) => a.v === 'si');
+    resultados.replaceChildren(...(ver.length
+      ? ver.map((a) => el('li', {}, el('span', { 'aria-hidden': 'true' }, RESPUESTA[a.v][0]),
+        el('span', {}, el('b', {}, a.nombre), el('small', {}, `${RESPUESTA[a.v][1]}. ${a.nota}`))))
+      : [el('li', {}, el('span', { 'aria-hidden': 'true' }, '🤔'), el('span', {}, 'No lo tengo en la lista. Regla fácil: si tiene calorías, lo corta.'))]));
+  };
+  mostrar('');
+  return tarjeta('☕ ¿Qué puedo tomar o comer?',
+    campo('Buscá algo', el('input', { type: 'search', autocomplete: 'off', placeholder: 'mate, colágeno, leche…', oninput: ({ target }) => mostrar(target.value) })),
+    resultados);
+}
+
+const segunObjetivo = () => tarjeta('🌱 Según lo que busques',
+  OBJETIVOS.map((o) => el('details', {}, el('summary', {}, `${o.titulo} (${o.plan})`), el('p', {}, o.texto))));
+
+const cuidados = () => tarjeta('💜 Para cuidarte',
+  el('ul', { class: 'consejos' }, [
+    'Cortalo sin culpa si te mareás, temblás o te sentís mal. Comer es lo primero.',
+    'Tomá agua durante el ayuno y no te saltees comidas para compensar.',
+    'No lo hagas sin hablarlo antes con tu médica si estás embarazada o amamantando, tenés diabetes, tomás medicación o tuviste un trastorno alimentario.',
+  ].map((c) => el('li', {}, c))));
 
 export function dibujarSuplementos(contenedor, irAFecha) {
   const { fecha } = estado;
@@ -59,6 +130,12 @@ export function dibujarSuplementos(contenedor, irAFecha) {
   const mensaje = bloqueado ? 'Este día todavía no llegó.'
     : listos === SUPLEMENTOS.length ? '¡Listo por hoy! Qué bien te cuidás.'
       : 'Tildá lo que tomaste. Si alguno no va hoy, no pasa nada.';
+
+  const redibujar = () => {
+    const foco = document.activeElement?.dataset.foco;
+    dibujarSuplementos(contenedor, irAFecha);
+    if (foco) contenedor.querySelector(`[data-foco="${CSS.escape(foco)}"]`)?.focus({ preventScroll: true });
+  };
 
   const tildar = (id) => {
     const cuidado = cuidadoDe(fecha);
@@ -88,6 +165,10 @@ export function dibujarSuplementos(contenedor, irAFecha) {
       el('span', { class: 'emoji', 'aria-hidden': 'true' }, emoji),
       el('span', { class: 'texto' }, nombre),
       casilla()))))),
-    ayuno(fecha, bloqueado),
+    plan(redibujar),
+    buscador(),
+    segunObjetivo(),
+    ayuno(fecha, bloqueado, redibujar),
+    cuidados(),
     el('p', { class: 'nota-fija' }, 'Dosis y ayuno, según tu médica o nutricionista'));
 }

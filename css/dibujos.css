@@ -13,15 +13,13 @@
   --letra-titulo: "Chalkboard SE", "Segoe Print", "Comic Sans MS", cursive;
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --violeta: #b592d6;
-    --orquidea: #d29ce8;
-    --lavanda: #b0bce8;
-    --celeste: #90c3ea;
-    --azul: #8fa5de;
-    --flor: #f7a8c8;
-  }
+:root[data-tema="oscuro"] {
+  --violeta: #b592d6;
+  --orquidea: #d29ce8;
+  --lavanda: #b0bce8;
+  --celeste: #90c3ea;
+  --azul: #8fa5de;
+  --flor: #f7a8c8;
 }
 
 body { font-family: ui-rounded, -apple-system, "Segoe UI", Roboto, sans-serif; }

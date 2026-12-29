@@ -32,7 +32,8 @@ const nube = (x, y, escala, { nube: color, sombra }, clase) => `<g class="${clas
 
 const pasto = (x, y, color) => `<path d="M${x} ${y}q-1 -9 -5 -13M${x} ${y}q0 -10 1 -16M${x} ${y}q2 -8 6 -11" stroke="${color}" stroke-width="2"/>`;
 
-export function paisaje(momento) {
+export function paisaje(hora) {
+  const momento = window.tema.esOscuro() ? 'noche' : hora; // en modo nocturno, siempre luna y estrellas
   const c = CIELOS[momento];
   const [lejos, medio, cerca, frente] = c.cerros;
   const noche = momento === 'noche';

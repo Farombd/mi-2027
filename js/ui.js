@@ -27,6 +27,8 @@ const DIBUJOS = {
   gastos: '<rect x="2" y="6" width="20" height="14" rx="3"/><path d="M2 10h20M16 15h2M5 6l11-3v3"/>',
   aprender: '<path d="M9 18h6M10 21h4M12 3a6 6 0 0 0-4 10.5c.7.7 1 1.5 1 2.5h6c0-1 .3-1.800 1-2.500A6 6 0 0 0 12 3z"/>',
   ajustes: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
+  luna: '<path d="M20 14.500A8.500 8.500 0 1 1 9.500 4a7 7 0 0 0 10.500 10.500z"/>',
+  sol: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
   izquierda: '<path d="M15 5l-7 7 7 7"/>',
   derecha: '<path d="M9 5l7 7-7 7"/>',
   arriba: '<path d="M5 15l7-7 7 7"/>',

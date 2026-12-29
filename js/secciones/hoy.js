@@ -6,13 +6,16 @@ import {
 import { hoy, diaDeSemana, horario, sumarDias, lunesDe, aFecha, diaYMes, DIAS } from '../fechas.js';
 import { ENTRENO_POR_DIA } from '../datos-iniciales.js';
 import { mesasDe, repasosDe, proximaFechaDeRepaso } from '../estudio.js';
-import { pendientesDe, atrasados, listaDePendientes } from '../agenda.js';
+import { pendientesDe, atrasados, listaDePendientes, alternarPendiente, editarItem } from '../agenda.js';
+import { ventanaElegida, comoVas, corta } from '../ayuno.js';
+import { faltaElegir } from '../ropa.js';
 import { progresoDe } from '../entreno.js';
 import { el, tarjeta, botonIcono, campo, ventana, numero, conAviso, avisar } from '../ui.js';
 import { mascota, paisaje, momentoDelDia, casilla, circulo, sello, petalos } from '../dibujos.js';
 import { emojiDe, colorDe, pintar } from '../estilo-habitos.js';
 
-let lista = 'rutina'; // qué solapa está abierta: rutina o habitos
+let lista = 'todo';    // qué solapa está abierta: todo, rutina o habitos
+let ocultar = false;   // si en "Todo" se esconde lo que ya hiciste
 
 const ANIMOS = [
   '¡Qué lindo verte por acá!',
@@ -49,7 +52,9 @@ function semana(irAFecha) {
 // El próximo paso de la rutina que todavía no hiciste.
 function loProximo(plan, registro) {
   const ahora = new Date().toTimeString().slice(0, 5);
-  return plan.rutina.find((p) => !registro.rutina[p.id] && (p.hasta || p.desde) >= ahora);
+  const quedan = plan.rutina.filter((p) => !registro.rutina[p.id] && (p.hasta || p.desde) >= ahora);
+  // Si hay dos cosas a la vez (trabajo y almuerzo), muestra la que empezó última.
+  return quedan.filter((p) => p.desde <= ahora).at(-1) ?? quedan[0];
 }
 
 function comoEsta(porcentaje, proximo, momento, esHoy) {
@@ -126,8 +131,8 @@ function textoRepaso(fecha) {
 
 /* ---------- Filas ---------- */
 
-function filaTilde({ foco, cosa, lugar, texto, detalle, hecho, bloqueado, onclick }) {
-  return el('li', { style: pintar(colorDe(cosa, lugar)) }, el('button', {
+function filaTilde({ foco, cosa, lugar, texto, detalle, hecho, bloqueado, onclick, ahora, alEditar }) {
+  return el('li', { class: `${alEditar ? 'fila' : ''}${ahora ? ' ahora' : ''}`, style: pintar(colorDe(cosa, lugar)) }, el('button', {
     type: 'button',
     class: `fila${hecho ? ' hecho' : ''}`,
     role: 'checkbox',
@@ -138,7 +143,7 @@ function filaTilde({ foco, cosa, lugar, texto, detalle, hecho, bloqueado, onclic
   },
   el('span', { class: 'emoji', 'aria-hidden': 'true' }, emojiDe(cosa)),
   el('span', { class: 'texto' }, detalle && el('small', {}, detalle), texto),
-  casilla()));
+  casilla()), alEditar && botonIcono('editar', `Editar ${texto}`, alEditar));
 }
 
 // Para escribir la cantidad directo, por ejemplo 7,5 horas de sueño.
@@ -186,12 +191,10 @@ function filaContador({ habito, lugar, valor, hecho, bloqueado, sumar, poner }) 
 
 function agendaDelDia(fecha, alCambiar) {
   const viejos = fecha === hoy() ? atrasados() : [];
-  const delDia = pendientesDe(fecha);
   const mesas = mesasDe(fecha);
-  if (!viejos.length && !delDia.length && !mesas.length) return null;
+  if (!viejos.length && !mesas.length) return null;
   return tarjeta('📌 Agenda',
     mesas.map((m) => el('p', { class: 'mesa-hoy' }, `🎓 Mesa de ${m}. ¡Vos podés!`)),
-    delDia.length > 0 && listaDePendientes(delDia, alCambiar),
     viejos.length > 0 && [el('h3', {}, 'Quedaron de antes'), listaDePendientes(viejos, alCambiar, true)]);
 }
 
@@ -233,8 +236,10 @@ export function dibujarHoy(contenedor, irAFecha) {
     onclick: () => { lista = id; redibujar(); },
   }, nombre, el('small', {}, `${hechos}/${total}`));
 
-  const pasos = () => plan.rutina.map((paso, lugar) => filaTilde({
+  const proximo = fecha === hoy() ? loProximo(plan, registro) : null;
+  const filaPaso = (paso, lugar) => filaTilde({
     foco: `paso-${paso.id}`,
+    ahora: paso === proximo,
     cosa: paso,
     lugar,
     texto: paso.texto,
@@ -242,9 +247,9 @@ export function dibujarHoy(contenedor, irAFecha) {
     hecho: registro.rutina[paso.id],
     bloqueado,
     onclick: () => cambiar(alternarPaso(fecha, paso), `paso-${paso.id}`),
-  }));
+  });
 
-  const habitos = () => plan.habitos.map((habito, lugar) => (habito.tipo === 'contar'
+  const filaHabito = (habito, lugar) => (habito.tipo === 'contar'
     ? filaContador({
       habito,
       lugar,
@@ -262,9 +267,66 @@ export function dibujarHoy(contenedor, irAFecha) {
       hecho: cumplido(habito, registro),
       bloqueado,
       onclick: () => cambiar(alternarHabito(fecha, habito), `habito-${habito.id}`),
-    })));
+    }));
 
-  const filas = lista === 'rutina' ? pasos() : habitos();
+  const filaPendiente = (item, lugar) => filaTilde({
+    foco: `agenda-${item.id}`,
+    cosa: { id: item.id, emoji: '📌' },
+    lugar,
+    texto: item.texto,
+    detalle: item.hora && corta(item.hora),
+    hecho: item.hecho,
+    onclick: () => {
+      const promesa = alternarPendiente(item);
+      redibujar();
+      buscar(`agenda-${item.id}`)?.classList.add('recien');
+      conAviso(promesa);
+    },
+    alEditar: () => editarItem(item, redibujar),
+  });
+
+  // "Todo": la rutina y la agenda por hora, y abajo lo que se hace en cualquier momento.
+  // Los hábitos unidos a un horario no se repiten, porque se tildan juntos.
+  const agenda = pendientesDe(fecha);
+  const conHora = [
+    ...plan.rutina.map((p, i) => ({ hora: p.desde, hecho: registro.rutina[p.id], fila: () => filaPaso(p, i) })),
+    ...agenda.filter((p) => p.hora).map((p, i) => ({ hora: p.hora, hecho: p.hecho, fila: () => filaPendiente(p, i) })),
+  ].sort((a, b) => a.hora.localeCompare(b.hora));
+  const sueltos = [
+    ...agenda.filter((p) => !p.hora).map((p, i) => ({ hecho: p.hecho, fila: () => filaPendiente(p, i) })),
+    ...plan.habitos.map((h, i) => ({ h, i }))
+      .filter(({ h }) => h.tipo === 'contar' || !plan.rutina.some((p) => p.habito === h.id))
+      .map(({ h, i }) => ({ hecho: cumplido(h, registro), fila: () => filaHabito(h, i) })),
+  ];
+  const todo = [...conHora, ...sueltos];
+  const hechosTodo = todo.filter((t) => t.hecho).length;
+
+  const grupo = (titulo, cosas) => {
+    const visibles = cosas.filter((c) => !ocultar || !c.hecho);
+    return visibles.length > 0 && [el('h3', {}, titulo), el('ul', { class: 'lista' }, visibles.map((c) => c.fila()))];
+  };
+  const hojaTodo = () => [
+    el('div', { class: 'cabeza-nota' },
+      el('h2', {}, fecha === hoy() ? 'Para hacer hoy' : 'Para este día'),
+      hechosTodo > 0 && el('button', { type: 'button', 'data-foco': 'ocultar', onclick: () => { ocultar = !ocultar; redibujar(); } },
+        ocultar ? `Mostrar ${hechosTodo} ${hechosTodo === 1 ? 'hecha' : 'hechas'}` : 'Ocultar lo hecho')),
+    grupo('A su hora', conHora),
+    grupo('En cualquier momento', sueltos),
+    ocultar && hechosTodo === todo.length && el('p', {}, '¡No queda nada pendiente! 💜'),
+    el('button', {
+      type: 'button',
+      class: 'boton secundario ancho',
+      onclick: () => editarItem({ fecha }, redibujar, 'Anotar algo más'),
+    }, '+ Anotar algo más'),
+  ].flat().filter(Boolean);
+
+  const filas = lista === 'rutina' ? plan.rutina.map(filaPaso) : plan.habitos.map(filaHabito);
+  const hoja = lista === 'todo' && todo.length ? hojaTodo() : [filas.length
+    ? el('ul', { class: 'lista' }, filas)
+    : el('p', { class: 'suave' }, 'No hay nada para este día. Podés sumarlo desde Ajustes.')];
+  const ayuno = ventanaElegida();
+  const vas = ayuno && comoVas(ayuno);
+  const sinRopa = faltaElegir(fecha);
   const faltan = pendientesDe(fecha).filter((p) => !p.hecho).length;
   const entreno = progresoDe(fecha);
   const cambioAgenda = (foco) => {
@@ -278,16 +340,18 @@ export function dibujarHoy(contenedor, irAFecha) {
     agendaDelDia(fecha, cambioAgenda),
     el('div', { class: 'cuaderno' },
       el('div', { class: 'solapas', role: 'tablist', 'aria-label': 'Listas del día' },
-        solapa('rutina', 'Mi rutina', hechosRutina, plan.rutina.length),
+        solapa('todo', 'Todo', hechosTodo, todo.length),
+        solapa('rutina', 'Rutina', hechosRutina, plan.rutina.length),
         solapa('habitos', 'Hábitos', hechosHabitos, plan.habitos.length)),
       el('div', { class: 'hoja', role: 'tabpanel', id: 'lista-del-dia', 'aria-labelledby': `solapa-${lista}` },
-        filas.length
-          ? el('ul', { class: 'lista' }, filas)
-          : el('p', { class: 'suave' }, 'No hay nada para este día. Podés sumarlo desde Ajustes.'),
+        ...hoja,
         porcentaje === 100 && sello())),
     el('div', { class: 'tarjetitas' },
       tarjetita('orquidea', diaDeSemana(fecha) === 0 ? '🌿' : '🏋️‍♀️', entreno.listos ? `Entreno ${entreno.listos}/${entreno.total}` : 'Entreno', ENTRENO_POR_DIA[diaDeSemana(fecha)], 'entreno'),
       tarjetita('violeta', '🧠', 'Repaso', textoRepaso(fecha), 'estudio'),
-      tarjetita('celeste', '📌', 'Agenda', faltan ? `${faltan} ${faltan === 1 ? 'pendiente' : 'pendientes'}` : 'Anotar algo', 'asistente')),
+      tarjetita('celeste', '📌', 'Agenda', faltan ? `${faltan} ${faltan === 1 ? 'pendiente' : 'pendientes'}` : 'Anotar algo', 'asistente'),
+      tarjetita('lavanda', '🕰️', 'Ayuno', vas ? `${vas.comiendo ? 'Comés' : 'Desde'} ${vas.comiendo ? `hasta ${corta(ayuno.hasta)}` : `las ${corta(ayuno.desde)}`}` : 'Elegir horario', 'suplementos'),
+      tarjetita('flor', '👗', 'Mi ropa', sinRopa ? 'Elegir look' : 'Lista ✓', 'ropa'),
+      tarjetita('azul', '🍎', 'Comidas', 'Anotar', 'comidas')),
   ].filter(Boolean));
 }

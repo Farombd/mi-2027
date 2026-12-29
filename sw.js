@@ -1,6 +1,6 @@
 // Guarda los archivos de la app en el teléfono para que abra sin internet.
 // IMPORTANTE: cada vez que cambia algún archivo, hay que subir el número de VERSION.
-const VERSION = 12;
+const VERSION = 13;
 const CACHE = `mi2027-v${VERSION}`;
 
 const ARCHIVOS = [
@@ -14,6 +14,7 @@ const ARCHIVOS = [
   'css/estudio.css',
   'css/progreso.css',
   'css/vida.css',
+  'css/dia.css',
   'iconos/icono-180.png',
   'iconos/icono-192.png',
   'iconos/icono-512.png',
@@ -39,6 +40,9 @@ const ARCHIVOS = [
   'js/interpretar.js',
   'js/nutricion.js',
   'js/progreso.js',
+  'js/ayuno.js',
+  'js/ropa.js',
+  'js/tema.js',
   'js/ui.js',
   'js/voz.js',
   'js/secciones/ajustes.js',
@@ -53,6 +57,7 @@ const ARCHIVOS = [
   'js/secciones/progreso.js',
   'js/secciones/proxima.js',
   'js/secciones/registro.js',
+  'js/secciones/ropa.js',
   'js/secciones/semana.js',
   'js/secciones/simulacro.js',
   'js/secciones/suplementos.js',

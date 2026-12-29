@@ -30,6 +30,9 @@ Después abrí http://localhost:8027
 - `js/alimentos-web.js`: buscador de Open Food Facts. `js/codigo-barras.js`: lector con la cámara.
 - `js/progreso.js` y `js/grafico.js`: peso, medidas, fotos y el gráfico.
 - `js/estudio.js`: materias, repaso espaciado, plan de unidades y sorteo del bolillero.
+- `js/tema.js`: modo claro, nocturno o automático.
+- `js/ayuno.js`: horarios de ayuno y qué lo corta.
+- `js/ropa.js`: ideas de ropa, combinaciones y bolso.
 - `js/gastos.js`: montos, meses y categorías.
 - `js/cofre.js`: cifra datos con una llave que sale de un PIN.
 - `js/voz.js`: el micrófono (plan A).

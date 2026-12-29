@@ -1,6 +1,6 @@
 /* ===== Colores: modo claro ===== */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
   --lila: #b27fd0;
   --lila-oscuro: #76549a;      /* títulos y botones */
   --sobre-boton: #ffffff;
@@ -16,22 +16,21 @@
   --alto-pestanas: 64px;
 }
 
-/* ===== Colores: modo oscuro automático ===== */
-@media (prefers-color-scheme: dark) {
-  :root {
-    --lila: #a78ddd;
-    --lila-oscuro: #cdbaf5;
-    --sobre-boton: #241a38;
-    --fondo: #191629;
-    --fondo-medio: #1d1e3d;
-    --fondo-bajo: #18263f;
-    --tarjeta: #26223a;
-    --suave: #352a49;
-    --borde: #3e3154;
-    --control: #9683bd;
-    --texto: #f1ebfb;
-    --texto-suave: #b9adcd;
-  }
+/* ===== Colores: modo nocturno (lo activa js/tema.js) ===== */
+:root[data-tema="oscuro"] {
+  color-scheme: dark;
+  --lila: #a78ddd;
+  --lila-oscuro: #cdbaf5;
+  --sobre-boton: #241a38;
+  --fondo: #191629;
+  --fondo-medio: #1d1e3d;
+  --fondo-bajo: #18263f;
+  --tarjeta: #26223a;
+  --suave: #352a49;
+  --borde: #3e3154;
+  --control: #9683bd;
+  --texto: #f1ebfb;
+  --texto-suave: #b9adcd;
 }
 
 /* ===== Base ===== */

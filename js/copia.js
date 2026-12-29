@@ -2,6 +2,8 @@
 import { ALMACENES, leerTodo, reemplazarTodo } from './db.js';
 import { estado, cargar, guardarConfig } from './estado.js';
 import { hoy } from './fechas.js';
+import { guardarMateria } from './estudio.js';
+import { TIPOS, OCASIONES } from './ropa.js';
 
 const FORMATO = 1;
 
@@ -37,6 +39,8 @@ const sonDias = (x) => Array.isArray(x) && x.every((d) => Number.isInteger(d) &&
 
 const pasosValidos = (lista) => Array.isArray(lista) && lista.every((p) =>
   esObjeto(p) && typeof p.id === 'string' && typeof p.texto === 'string' && /^\d\d:\d\d$/.test(p.desde));
+
+const rutinaValida = (r) => esObjeto(r?.dias) && [0, 1, 2, 3, 4, 5, 6].every((d) => pasosValidos(r.dias[d]));
 
 const habitosValidos = (lista) => Array.isArray(lista) && lista.every((h) =>
   esObjeto(h) && typeof h.id === 'string' && typeof h.nombre === 'string' && sonDias(h.dias) &&
@@ -94,6 +98,18 @@ const aprenderValido = (a) =>
 const cofreValido = (c) =>
   ['sal', 'iv', 'cifrado'].every((k) => typeof c[k] === 'string') && esCantidad(c.fallos) && esCantidad(c.hasta);
 
+const ropaValida = (r) =>
+  Array.isArray(r.prendas) && r.prendas.every((p) =>
+    esObjeto(p) && typeof p.id === 'string' && typeof p.nombre === 'string' && Object.hasOwn(TIPOS, p.tipo) &&
+    Array.isArray(p.usos) && p.usos.every((u) => Object.hasOwn(OCASIONES, u))) &&
+  esObjeto(r.looks) && Object.values(r.looks).every((l) =>
+    esObjeto(l) && esObjeto(l.elegidos) && Object.values(l.elegidos).every((t) => typeof t === 'string') && Array.isArray(l.bolso));
+
+// Un plan trae solo rutina, ajustes y mesas: se suma a lo que ya tenés, sin borrar registros.
+const planValido = ({ rutina, ajustes, materias }) =>
+  rutinaValida(rutina) && esObjeto(ajustes) && Object.values(ajustes).every((v) => typeof v === 'string') &&
+  Array.isArray(materias) && materias.every(materiaValida);
+
 // Las copias viejas no traen todos los cajones: si falta uno, se toma como vacío.
 const VALIDOS = {
   dias: diaValido, agenda: itemValido, entrenos: entrenoValido, comidas: comidaValida,
@@ -108,6 +124,10 @@ export async function leerCopia(archivo) {
   } catch {
     throw new Error('Ese archivo no se puede leer. Elegí una copia .json de esta app.');
   }
+  if (copia?.app === 'mi2027' && copia.plan !== undefined) {
+    if (!esObjeto(copia.plan) || !planValido(copia.plan)) throw new Error('A ese plan le faltan datos. No cambié nada.');
+    return copia;
+  }
   if (copia?.app !== 'mi2027' || !esObjeto(copia.datos)) {
     throw new Error('Ese archivo no es una copia de esta app.');
   }
@@ -120,8 +140,9 @@ export async function leerCopia(archivo) {
   const perfil = buscar('perfil');
   const aprender = buscar('aprender');
   const cofre = buscar('cofre');
+  const ropa = buscar('ropa');
   const sana =
-    esObjeto(rutina?.dias) && [0, 1, 2, 3, 4, 5, 6].every((d) => pasosValidos(rutina.dias[d])) &&
+    rutinaValida(rutina) && (!ropa || ropaValida(ropa)) &&
     habitosValidos(buscar('habitos')?.lista) &&
     Array.isArray(copia.datos.dias) &&
     (!perfil || [perfil.datos, perfil.propia].every((x) => x === null || esObjeto(x))) &&
@@ -132,6 +153,17 @@ export async function leerCopia(archivo) {
     });
   if (!sana) throw new Error('A esa copia le faltan datos. No cambié nada.');
   return copia;
+}
+
+// Aplica un plan sin tocar lo que ya registraste.
+export async function aplicarPlan({ plan }) {
+  estado.rutina = { id: 'rutina', dias: plan.rutina.dias };
+  Object.assign(estado.ajustes, plan.ajustes);
+  await guardarConfig('rutina');
+  await guardarConfig('ajustes');
+  for (const materia of plan.materias) {
+    if (!estado.materias.has(materia.id)) await guardarMateria(materia);
+  }
 }
 
 export async function restaurar(copia) {

@@ -1,5 +1,5 @@
 // Sección Entreno: los ejercicios del día, los pesos, la técnica y la natación.
-import { estado, conNombre } from '../estado.js';
+import { estado, conNombre, sinNatacion } from '../estado.js';
 import { hoy, diaDeSemana, diaYMes } from '../fechas.js';
 import { ENTRENO_POR_DIA } from '../datos-iniciales.js';
 import { EJERCICIOS, EJERCICIOS_POR_DIA, INICIO_DEL_PLAN, etapaDe, seriesDe, enlaceYouTube } from '../ejercicios.js';
@@ -154,7 +154,7 @@ export function dibujarEntreno(contenedor, irAFecha) {
   const ids = EJERCICIOS_POR_DIA[diaDeSemana(fecha)];
   contenedor.replaceChildren(...[
     escena(fecha, progreso),
-    ids.length > 0 && natacion(fecha, bloqueado),
+    ids.length > 0 && !sinNatacion(fecha) && natacion(fecha, bloqueado),
     ids.length > 0 && el('section', { class: 'tarjeta' },
       el('h2', {}, 'Ejercicios'),
       el('ul', { class: 'lista' }, ids.map((id, lugar) => filaEjercicio({ fecha, id, lugar, bloqueado, alTildar }))),
